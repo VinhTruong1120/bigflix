@@ -1,0 +1,14 @@
+{
+  "rmse": 0.8151325484308188,
+  "rank": 12,
+  "max_iter": 8,
+  "reg": 0.1,
+  "n_train": 21383431,
+  "n_test": 2379315,
+  "n_users": 133891,
+  "n_movies": 10326,
+  "similar_rows": 5000,
+  "train_seconds": 78.4798296959998,
+  "catalog_without_factors": 0,
+  "n_test_evaluated": 2379315
+}

@@ -1,0 +1,48 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { randomBytes } from 'node:crypto';
+import { createMockServer } from './server.mjs';
+test('mock API contract, auth, Horror state, SSE and ops',async()=>{
+  const secret=randomBytes(18).toString('hex');
+  process.env.ADMIN_USERNAME='mock-test-admin';process.env.ADMIN_PASSWORD=secret;
+  const server=await createMockServer();server.listen(0,'127.0.0.1');await once(server,'listening');
+  const base=`http://127.0.0.1:${server.address().port}`;
+  const call=async(path,token,body)=>{const response=await fetch(base+path,{headers:{...(token?{Authorization:`Bearer ${token}`} : {}),...(body?{'Content-Type':'application/json'}:{})},...(body?{method:'POST',body:JSON.stringify(body)}:{})});return {status:response.status,data:await response.json(),headers:response.headers};};
+  const streams=[];
+  try {
+    assert.equal((await call('/api/health')).data.status,'ok');
+    assert.equal((await call('/api/me')).status,401);
+    assert.equal((await call('/api/auth/register',null,{username:'viewer',password:'short'})).status,422);
+    assert.equal((await call('/api/auth/register',null,{username:'viewer',password:secret})).status,201);
+    assert.equal((await call('/api/auth/register',null,{username:'viewer',password:secret})).status,409);
+    assert.equal((await call('/api/auth/login',null,{username:'viewer',password:'wrong'})).status,401);
+    const token=(await call('/api/auth/login',null,{username:'viewer',password:secret})).data.access_token;
+    assert.equal((await call('/api/me',token)).data.is_admin,false);
+    assert.equal((await call('/api/ops/metrics',token)).status,403);
+    const catalog=await call('/api/movies');assert.equal(catalog.data.total,5000);assert.equal(catalog.data.items.length,24);
+    assert.equal(catalog.headers.get('access-control-allow-origin'),'http://localhost:3000');assert.equal(catalog.headers.get('x-bigflix-mock'),'true');
+    assert.equal((await call('/api/movies?q=__no_such_movie__')).data.total,0);
+    assert.equal((await call('/api/movies?genre=Unknown')).data.total,0);
+    assert.equal((await call('/api/movies/99999999')).status,404);
+    assert.equal((await call('/api/events',token,{movie_id:99999999,action:'view'})).status,404);
+    const genres=(await call('/api/genres')).data;assert.ok(genres.find(g=>g.name==='Horror'));
+    const horror=(await call('/api/movies?genre=Horror&sort=rating')).data.items;assert.ok(horror.every(m=>m.genres.includes('Horror')));
+    assert.equal((await call('/api/recommendations',token)).data.source,'popular');
+    const controller=new AbortController();streams.push(controller);
+    const stream=await fetch(`${base}/api/recommendations/stream?token=${token}`,{signal:controller.signal});assert.match(stream.headers.get('content-type'),/text\/event-stream/);
+    const reader=stream.body.getReader();await reader.read();
+    for(const id of [8957,39446,103688])assert.equal((await call('/api/events',token,{movie_id:id,action:'view'})).status,202);
+    const recs=(await call('/api/recommendations',token)).data;assert.equal(recs.source,'stream');assert.equal(recs.top_genres[0].genre,'Horror');assert.ok(recs.items.every(m=>m.genres.includes('Horror')));assert.ok(recs.items.every(m=>![8957,39446,103688].includes(m.id)));
+    const update=await reader.read();assert.match(new TextDecoder().decode(update.value),/event: recommendations/);controller.abort();
+    const admin=(await call('/api/auth/login',null,{username:'mock-test-admin',password:secret})).data.access_token;
+    assert.equal((await call('/api/ops/kafka',admin)).data.brokers[0].is_controller,true);
+    assert.equal((await call('/api/ops/zookeeper',admin)).data.nodes[0].mode,'standalone');
+    assert.equal((await call('/api/ops/spark',admin)).data.apps[0].state,'RUNNING');
+    assert.equal((await call('/api/ops/metrics',admin)).data.events.total,3);
+    const opsAbort=new AbortController();streams.push(opsAbort);
+    const ops=await fetch(`${base}/api/ops/events/stream?token=${admin}`,{signal:opsAbort.signal});const opsReader=ops.body.getReader();await opsReader.read();
+    await call('/api/events',token,{movie_id:8957,action:'detail'});
+    const watch=await opsReader.read();assert.match(new TextDecoder().decode(watch.value),/event: watch/);opsAbort.abort();
+  }finally{for(const controller of streams)controller.abort();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));delete process.env.ADMIN_USERNAME;delete process.env.ADMIN_PASSWORD;}
+});

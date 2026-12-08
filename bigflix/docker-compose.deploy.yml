@@ -1,0 +1,16 @@
+# !override replaces base port mappings, preventing wildcard host binds.
+# Requires Docker Compose >= 2.24.4.
+services:
+  frontend:
+    image: bigflix-frontend:latest
+    build:
+      args:
+        NEXT_PUBLIC_API_BASE: https://bigflix.accesswear.me
+    ports: !override
+      - "127.0.0.1:3000:3000"
+  backend:
+    image: bigflix-backend:latest
+    environment:
+      CORS_ORIGINS: https://bigflix.accesswear.me,https://etechs-sit-server.tail90aa97.ts.net:8443
+    ports: !override
+      - "127.0.0.1:8000:8000"
