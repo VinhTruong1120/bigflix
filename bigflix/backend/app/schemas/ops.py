@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 from pydantic import BaseModel, Field
 
@@ -154,3 +154,45 @@ class Offsets(BaseModel):
     ts: int
     topics: dict[str, list[PartitionOffset]]
     groups: list[GroupLag]
+
+
+class EngagementTotals(BaseModel):
+    users: int
+    views: int
+    ratings: int
+    avg_stars: float
+    likes: int
+    dislikes: int
+    comments: int
+    watchlist: int
+    payments: int
+    revenue_vnd: int
+
+
+class DayCount(BaseModel):
+    day: date
+    count: int
+
+
+class TopMovie(BaseModel):
+    id: int
+    title: str
+    views: int
+
+
+class GenreViews(BaseModel):
+    genre: str
+    views: int
+
+
+class PlanCount(BaseModel):
+    plan: str
+    users: int
+
+
+class Engagement(BaseModel):
+    totals: EngagementTotals
+    views_per_day: list[DayCount]
+    top_movies: list[TopMovie]
+    top_genres: list[GenreViews]
+    plans: list[PlanCount]

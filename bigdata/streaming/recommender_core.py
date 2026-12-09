@@ -2,6 +2,16 @@
 import math
 
 
+ACTION_GAIN = {'view': 1.0, 'detail': 1.0, 'like': 2.0, 'dislike': -1.5}
+
+
+def event_gain(action, value=None):
+    """Affinity change for one behaviour event: stars 1..5 map to -1.4..+1.4 around the neutral 3."""
+    if action == 'rate':
+        return (float(value) - 3.0) * 0.7 if value is not None and not math.isnan(float(value)) else 0.0
+    return ACTION_GAIN.get(action, 0.0)
+
+
 def update_affinity(affinity, genres, decay=0.9, gain=1.0):
     result = {genre: score * decay for genre, score in affinity.items()}
     for genre in genres:

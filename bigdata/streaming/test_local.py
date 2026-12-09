@@ -11,7 +11,7 @@ from unittest.mock import Mock, patch
 
 from metrics_listener import MetricsListener
 
-from recommender_core import update_affinity, score_candidates, build_similar_boost
+from recommender_core import event_gain, update_affinity, score_candidates, build_similar_boost
 
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = ROOT / 'bigdata/data/processed/catalog.csv'
@@ -43,6 +43,10 @@ def main():
     assert old == {'Comedy': 1.9}
     assert abs(new['Comedy'] - 1.71) < 1e-9 and new['Horror'] == 1.0
     print('PASS decay: Comedy views 1.0 -> 1.9 -> 1.71 after Horror; Horror -> 1.0; input unchanged', flush=True)
+    assert event_gain('view') == 1.0 and event_gain('like') == 2.0 and event_gain('dislike') == -1.5
+    assert abs(event_gain('rate', 5) - 1.4) < 1e-9 and abs(event_gain('rate', 1) + 1.4) < 1e-9
+    assert event_gain('rate', 3) == 0.0 and event_gain('rate', float('nan')) == 0.0 and event_gain('unknown') == 0.0
+    print('PASS event_gain: like +2, dislike -1.5, rating stars -> -1.4..+1.4', flush=True)
     boost = build_similar_boost([1, 2], {1: [{'movieId': 3, 'score': .8}], 2: [{'movieId': 3, 'score': .6}]})
     assert abs(boost[3] - .7) < 1e-9
     sample = [dict(movieId=i, genres=['Comedy'], avg_rating=4., n_ratings=i) for i in [3, 4]]

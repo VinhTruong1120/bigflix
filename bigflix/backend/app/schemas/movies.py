@@ -8,6 +8,8 @@ class Movie(BaseModel):
     genres: list[str]
     tmdb_id: int | None
     poster_url: str | None
+    overview: str | None = None
+    is_free: bool = False
     avg_rating: float
     n_ratings: int
 

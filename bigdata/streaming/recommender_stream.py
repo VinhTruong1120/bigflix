@@ -4,7 +4,7 @@ import json
 import time
 from pathlib import Path
 
-from recommender_core import update_affinity, score_candidates, build_similar_boost
+from recommender_core import event_gain, update_affinity, score_candidates, build_similar_boost
 
 BOOTSTRAP = '192.168.100.31:9092,192.168.100.32:9092,192.168.100.33:9092'
 
@@ -54,7 +54,7 @@ def main():
                    for row in spark.read.parquet(args.similar).collect()}
     candidates_bc = spark.sparkContext.broadcast(catalog)
     similar_bc = spark.sparkContext.broadcast(similar)
-    event_schema = 'ts long, user_id string, movie_id int, action string, genres array<string>'
+    event_schema = 'ts long, user_id string, movie_id int, action string, genres array<string>, value double'
     if args.source == 'files':
         events = spark.readStream.schema(event_schema).json(args.input_dir)
     else:
@@ -62,7 +62,7 @@ def main():
                .option('subscribe', 'movie-events').option('startingOffsets', 'latest')
                .option('failOnDataLoss', 'false').load())
         events = raw.select(F.from_json(F.col('value').cast('string'), event_schema).alias('e')).select('e.*')
-    events = events.filter("user_id IS NOT NULL AND ts IS NOT NULL AND movie_id IS NOT NULL AND action IN ('view', 'detail') AND genres IS NOT NULL")
+    events = events.filter("user_id IS NOT NULL AND ts IS NOT NULL AND movie_id IS NOT NULL AND action IN ('view', 'detail', 'rate', 'like', 'dislike') AND genres IS NOT NULL")
 
     def recommend(key, batches, state):
         if state.hasTimedOut:
@@ -75,7 +75,7 @@ def main():
         rows = pd.concat(frames).sort_values(['ts', 'movie_id'], kind='stable')
         output = []
         for event in rows.itertuples(index=False):
-            affinity = update_affinity(affinity, list(event.genres))
+            affinity = update_affinity(affinity, list(event.genres), gain=event_gain(event.action, event.value))
             mid = int(event.movie_id)
             watched = [v for v in watched if v != mid] + [mid]
             watched = watched[-200:]

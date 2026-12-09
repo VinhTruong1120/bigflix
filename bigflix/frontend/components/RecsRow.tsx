@@ -28,7 +28,7 @@ export function RecsRow({onSelect}:{onSelect:(movie:Movie)=>void}) {
     });
     return ()=>{stop();clearTimeout(highlight);};
   },[query.data,show]);
-  return <section id="recommended"><div className="section-head"><h2>Đề xuất cho bạn</h2><span className="badge">{recs?.source==='stream'?'Cập nhật từ Streaming':'Phổ biến chung'}</span></div>
+  return <section id="recommended"><div className="section-head"><h2>Đề xuất cho bạn</h2><span className="badge">{recs?.source==='stream'?'Cập nhật từ Streaming':recs?.source==='personalized'?'Theo hành vi của bạn':'Phổ biến chung'}</span></div>
     <p className="muted">{recs?.top_genres.map(g=>`${g.genre} ${g.score.toFixed(2)}`).join(' · ')||'Xem phim để khám phá đề xuất theo sở thích.'}</p>
     {query.isPending&&<p>Đang tải đề xuất…</p>}{query.error&&<p role="alert">{query.error.message}</p>}
     <div className="movie-row">{items.map(m=><MovieCard key={m.id} movie={m} isNew={m.isNew} onSelect={onSelect}/>)}</div>

@@ -12,5 +12,5 @@ class TopGenre(BaseModel):
 class Recs(BaseModel):
     items: list[Movie]
     top_genres: list[TopGenre]
-    source: Literal['stream', 'popular']
+    source: Literal['stream', 'personalized', 'popular']
     updated_at: datetime | None
