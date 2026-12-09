@@ -10,6 +10,10 @@ class Movie(Base):
     year: Mapped[int | None]
     tmdb_id: Mapped[int | None]
     poster_path: Mapped[str | None]
+    overview: Mapped[str | None]
+    stream_id: Mapped[str | None]  # Internet Archive identifier of a freely licensed film
+    stream_license: Mapped[str | None]
+    stream_credit: Mapped[str | None]
     avg_rating: Mapped[float]
     n_ratings: Mapped[int]
 

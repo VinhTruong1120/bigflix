@@ -2,8 +2,8 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from app.db import get_session
 from app.deps import require_admin
-from app.schemas.ops import Kafka, Zookeeper, Spark, Metrics, HealthOut, HDFS, Offsets
-from app.services import ops_kafka, ops_zk, ops_spark, ops_metrics, ops_health, ops_hdfs, ops_offsets
+from app.schemas.ops import Kafka, Zookeeper, Spark, Metrics, HealthOut, HDFS, Offsets, Engagement
+from app.services import ops_kafka, ops_zk, ops_spark, ops_metrics, ops_health, ops_hdfs, ops_offsets, ops_engagement
 
 router = APIRouter(prefix='/ops', tags=['ops'], dependencies=[Depends(require_admin)])
 
@@ -41,3 +41,8 @@ async def hdfs():
 @router.get('/kafka/offsets', response_model=Offsets)
 async def offsets():
     return await ops_offsets.snapshot()
+
+
+@router.get('/engagement', response_model=Engagement)
+def engagement(session: Session = Depends(get_session)):
+    return ops_engagement.summary(session)

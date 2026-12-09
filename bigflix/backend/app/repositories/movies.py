@@ -1,11 +1,13 @@
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
-from app.models.movies import Movie, Genre, MovieGenre
+from app.models.movies import Movie, Genre, MovieGenre, SimilarItem
 
 
 def page(session: Session, genre: str | None, q: str | None, sort: str,
-         limit: int, offset: int) -> tuple[list[Movie], int]:
+         limit: int, offset: int, free: bool = False) -> tuple[list[Movie], int]:
     statement = select(Movie)
+    if free:
+        statement = statement.where(Movie.stream_id.is_not(None))
     genre, q = (genre or '').strip() or None, (q or '').strip() or None  # UI sends empty params
     if genre is not None:
         statement = statement.where(Movie.id.in_(select(MovieGenre.movie_id).join(Genre).where(Genre.name == genre)))
@@ -15,8 +17,15 @@ def page(session: Session, genre: str | None, q: str | None, sort: str,
     ordering = {'popular': [Movie.n_ratings.desc(), Movie.avg_rating.desc()],
                 'rating': [Movie.avg_rating.desc(), Movie.n_ratings.desc()],
                 'year': [Movie.year.desc().nulls_last()]}[sort]
-    rows = session.scalars(statement.order_by(*ordering, Movie.id).limit(limit).offset(offset)).all()
+    rows = session.scalars(statement.order_by(Movie.poster_path.is_(None), *ordering, Movie.id).limit(limit).offset(offset)).all()
     return list(rows), total
+
+
+def similar(session: Session, movie_id: int, limit: int = 10) -> list[Movie]:
+    ids = list(session.scalars(select(SimilarItem.similar_movie_id).where(SimilarItem.movie_id == movie_id)
+                               .order_by(SimilarItem.rank).limit(limit)))
+    rows = {row.id: row for row in session.scalars(select(Movie).where(Movie.id.in_(ids)))}
+    return [rows[i] for i in ids if i in rows]
 
 
 def by_id(session: Session, movie_id: int) -> Movie | None:

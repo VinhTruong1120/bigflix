@@ -1,5 +1,8 @@
 from datetime import datetime, timezone
 from sqlalchemy import select
+from app.models.events import WatchEvent
+from app.models.library import Rating, Reaction
+from app.models.movies import SimilarItem
 from sqlalchemy.dialects.postgresql import insert
 from app.models.movies import Movie
 from app.models.recommendations import UserRecommendation
@@ -12,7 +15,7 @@ def get(session, user_id):
 
 def popular(session):
     return list(session.scalars(select(Movie).order_by(
-        Movie.n_ratings.desc(), Movie.avg_rating.desc(), Movie.id).limit(10)))
+        Movie.poster_path.is_(None), Movie.n_ratings.desc(), Movie.avg_rating.desc(), Movie.id).limit(10)))
 
 
 def ordered_movies(session, ids):
@@ -32,3 +35,26 @@ def upsert(session, user_id, payload):
     session.commit()
     session.expire_all()
     return True
+
+
+def behaviour(session, user_id):
+    """Everything the user has done: viewed movie ids, {movie: stars}, {movie: 'like'|'dislike'}."""
+    viewed = set(session.scalars(select(WatchEvent.movie_id).where(
+        WatchEvent.user_id == user_id, WatchEvent.action.in_(('view', 'detail'))).distinct()))
+    ratings = dict(session.execute(select(Rating.movie_id, Rating.stars).where(Rating.user_id == user_id)).all())
+    reactions = dict(session.execute(select(Reaction.movie_id, Reaction.kind).where(Reaction.user_id == user_id)).all())
+    return viewed, ratings, reactions
+
+
+def candidates(session, exclude, limit=600):
+    statement = select(Movie).order_by(Movie.poster_path.is_(None), Movie.n_ratings.desc(), Movie.avg_rating.desc(), Movie.id)
+    if exclude:
+        statement = statement.where(Movie.id.not_in(exclude))
+    return list(session.scalars(statement.limit(limit)))
+
+
+def similar_scores(session, movie_ids):
+    if not movie_ids:
+        return []
+    return list(session.execute(select(SimilarItem.movie_id, SimilarItem.similar_movie_id, SimilarItem.score)
+                                .where(SimilarItem.movie_id.in_(movie_ids))).all())

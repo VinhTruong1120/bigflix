@@ -6,6 +6,7 @@ import { openPipelineStream } from '../../../lib/sse';
 import type { PipelineWatch,PipelineRec,Stamp,Health,Endpoints } from '../../../lib/types';
 import { epoch,eps,healthLog,overall,pipelineMatcher,type Particle } from '../../../components/pipelineModel';
 import PipelineDiagram from '../../../components/PipelineDiagram';
+import { EngagementPanel } from '../../../components/EngagementPanel';
 import { PipelineChart } from '../../../charts/PipelineCharts';
 import { formatDuration, formatBytes, formatMs, formatMB, formatRate, formatInt } from '../../../lib/format';
 import { offsetRate, offsetTopics } from '../../../lib/offsetRate';
@@ -53,5 +54,6 @@ export default function Dashboard(){
  <section className="panel"><h2>Phân bố độ trễ end-to-end</h2>{err(latency)}<PipelineChart data={Object.entries(histogram).sort((a,b)=>Number(a[0])-Number(b[0])).map(([label,value])=>({label:`${formatMs(Number(label))}–${formatMs(Number(label)+1000)}`,value}))} series={[{key:'value',label:'Số đề xuất',bar:true}]}/></section>
  <section className="panel"><h2>Sự kiện watch · 30 gần nhất</h2><div className="table-scroll"><table><thead><tr>{['Giờ','User','Phim','Partition','Offset'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{watches.map((w,i)=><tr key={i}><td>{time(w.ts)}</td><td>{w.user_id}</td><td>{w.title}</td><td>{formatInt(w.partition)}</td><td>{formatInt(w.offset)}</td></tr>)}</tbody></table>{!watches.length&&<p>{empty}</p>}</div></section>
  <section className="panel"><h2>Đề xuất rec · 30 gần nhất</h2><div className="table-scroll"><table><thead><tr>{['Giờ','User','Top thể loại','Độ trễ'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{recs.map((r,i)=><tr key={i}><td>{time(r.ts)}</td><td>{r.user_id}</td><td>{r.top_genres.map(g=>`${g.genre} ${formatRate(g.score)}`).join(', ')||empty}</td><td>{formatMs(r.latency_ms)}</td></tr>)}</tbody></table>{!recs.length&&<p>{empty}</p>}</div></section>
+ <EngagementPanel/>
  <section className="panel wide"><h2>Nhật ký trạng thái node</h2><ul className="event-log" aria-live="polite" role="log">{logs.length?logs.map((l,i)=><li key={i}>{l.text}</li>):<li>{empty}</li>}</ul></section></div></>;
 }

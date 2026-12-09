@@ -2,7 +2,7 @@ from app.main import app
 
 def test_openapi_contract():
     schema = app.openapi()
-    assert len(schema["paths"]) == 21
+    assert len(schema["paths"]) == 38
     for path, operations in schema['paths'].items():
         for operation in operations.values():
             success = next(value for code, value in operation['responses'].items() if code.startswith('2'))
