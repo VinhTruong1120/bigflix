@@ -101,7 +101,8 @@ export async function createMockServer() {
       const q=(url.searchParams.get('q')||'').toLowerCase(),genre=url.searchParams.get('genre'),sort=url.searchParams.get('sort')||'popular';
       const limit=Number(url.searchParams.get('limit')||24),offset=Number(url.searchParams.get('offset')||0);
       if(!['popular','rating','year'].includes(sort)||!Number.isInteger(limit)||limit<1||limit>100||!Number.isInteger(offset)||offset<0){send(422,{detail:'Invalid catalog query'});return;}
-      const filtered=movies.filter(m=>(!q||m.title.toLowerCase().includes(q))&&(!genre||m.genres.includes(genre))).sort((a,b)=>sort==='rating'?b.avg_rating-a.avg_rating:sort==='year'?(b.year||0)-(a.year||0):b.n_ratings-a.n_ratings||b.avg_rating-a.avg_rating);
+      const tokens=q.trim().split(/\s+/).filter(Boolean).slice(0,8);
+      const filtered=movies.filter(m=>(!tokens.length||tokens.every(t=>m.title.toLowerCase().includes(t)))&&(!genre||m.genres.includes(genre))).sort((a,b)=>sort==='rating'?b.avg_rating-a.avg_rating:sort==='year'?(b.year||0)-(a.year||0):b.n_ratings-a.n_ratings||b.avg_rating-a.avg_rating);
       send(200,{items:filtered.slice(offset,offset+limit),total:filtered.length});return;
     }
     if(/^\/api\/movies\/\d+$/.test(path)&&req.method==='GET'){const movie=byId.get(Number(path.split('/').pop()));send(movie?200:404,movie||{detail:'Movie not found'});return;}
@@ -133,7 +134,7 @@ export async function createMockServer() {
       const now=Math.floor(Date.now()/60000)*60000;
       const per_minute=Array.from({length:20},(_,i)=>{const start=now-(19-i)*60000;return {ts:new Date(start).toISOString(),count:events.filter(e=>{const t=typeof e.ts==='number'?e.ts:Date.parse(e.ts);return t>=start&&t<start+60000;}).length};});
       const weighted=new Map();for(const m of movies)for(const g of m.genres)weighted.set(g,(weighted.get(g)||0)+m.n_ratings);
-      send(200,{als:{rmse:0.815,rank:10,n_users:1000,n_movies:movies.length,n_train:10000,train_seconds:120},events:{total:events.length,per_minute},genre_distribution:[...weighted].map(([genre,count])=>({genre,count})).sort((a,b)=>b.count-a.count)});return;
+      send(200,{als:{rmse:0.8151,mae:0.6232,rank:12,max_iter:8,reg:0.1,n_users:133891,n_movies:movies.length,n_train:21383431,n_test:2379315,train_seconds:78.5,benchmarks:[{id:'global_mean',name:'Global Mean (μ)',rmse:1.0552,mae:0.8375,is_primary:false},{id:'movie_mean',name:'Movie Mean (μᵢ)',rmse:0.9536,mae:0.7374,is_primary:false},{id:'user_item_bias',name:'User + Movie Bias (μ + bᵤ + bᵢ)',rmse:0.8518,mae:0.649,is_primary:false},{id:'als',name:'Spark ALS (rank=12, reg=0.1)',rmse:0.8151,mae:0.6232,is_primary:true}]},events:{total:events.length,per_minute},genre_distribution:[...weighted].map(([genre,count])=>({genre,count})).sort((a,b)=>b.count-a.count)});return;
     }
     send(404,{detail:'Route not found'});
   });

@@ -74,13 +74,26 @@ class Spark(BaseModel):
     executors: list[Executor] = Field(default_factory=list)
 
 
+class ModelBenchmark(BaseModel):
+    id: str
+    name: str
+    rmse: float
+    mae: float
+    is_primary: bool = False
+
+
 class ALS(BaseModel):
     rmse: float
+    mae: float | None = None
     rank: int
+    max_iter: int | None = None
+    reg: float | None = None
     n_users: int
     n_movies: int
     n_train: int
+    n_test: int | None = None
     train_seconds: float
+    benchmarks: list[ModelBenchmark] = Field(default_factory=list)
 
 
 class MinuteCount(BaseModel):

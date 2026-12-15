@@ -9,7 +9,8 @@ export interface Genre {name:string;count:number}
 export interface KafkaStatus {reachable:boolean;brokers:{id:number;host:string;port:number;is_controller:boolean;leader_partitions:number}[];topics:{name:string;partitions:{id:number;leader:number;replicas:number[];isr:number[]}[]}[]}
 export interface ZkStatus {reachable:boolean;nodes:{host:string;mode:string;connections:number;avg_latency_ms:number}[]}
 export interface SparkStatus {reachable:boolean;status:string;workers:{host:string;state:string;cores:number;memory_mb:number}[];apps:{name:string;state:string;cores:number}[]}
-export interface Metrics {als:{rmse:number;rank:number;n_users:number;n_movies:number;n_train:number;train_seconds:number};events:{total:number;per_minute:{ts:string;count:number}[]};genre_distribution:{genre:string;count:number}[]}
+export interface ModelBenchmark {id:string;name:string;rmse:number;mae:number;is_primary?:boolean}
+export interface Metrics {als:{rmse:number;mae?:number|null;rank:number;max_iter?:number|null;reg?:number|null;n_users:number;n_movies:number;n_train:number;n_test?:number|null;train_seconds:number;benchmarks?:ModelBenchmark[]};events:{total:number;per_minute:{ts:string;count:number}[]};genre_distribution:{genre:string;count:number}[]}
 export interface WatchEvent {ts:string;user_id:number;movie_id:number;title:string;partition:number|null;offset:number|null}
 export interface Endpoints {'/api/me':User;'/api/genres':Genre[];'/api/recommendations':Recs;'/api/ops/kafka':KafkaStatus;'/api/ops/zookeeper':ZkStatus;'/api/ops/spark':SparkStatus;'/api/ops/metrics':Metrics;'/api/ops/engagement':Engagement}
 

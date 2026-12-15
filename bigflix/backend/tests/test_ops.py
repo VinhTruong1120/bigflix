@@ -167,7 +167,14 @@ def test_metrics_events_per_minute_buckets(admin):
 
 def test_metrics_als_from_table(admin):
     client, session, user = admin
-    value = {'rmse': 0.815, 'rank': 20, 'n_users': 100, 'n_movies': 5000, 'n_train': 1000, 'train_seconds': 22.5}
+    value = {
+        'rmse': 0.815, 'mae': 0.631, 'rank': 20, 'max_iter': 8, 'reg': 0.1,
+        'n_users': 100, 'n_movies': 5000, 'n_train': 1000, 'n_test': 110, 'train_seconds': 22.5,
+        'benchmarks': [
+            {'id': 'global_mean', 'name': 'Global Mean (μ)', 'rmse': 1.0607, 'mae': 0.8412, 'is_primary': False},
+            {'id': 'als', 'name': 'Spark ALS (rank=20, reg=0.1)', 'rmse': 0.815, 'mae': 0.631, 'is_primary': True},
+        ],
+    }
     session.merge(PipelineMetric(key='als', value=value))
     genre = Genre(name='P08 genre')
     session.add(genre)

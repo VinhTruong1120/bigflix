@@ -12,7 +12,8 @@ def page(session: Session, genre: str | None, q: str | None, sort: str,
     if genre is not None:
         statement = statement.where(Movie.id.in_(select(MovieGenre.movie_id).join(Genre).where(Genre.name == genre)))
     if q is not None:
-        statement = statement.where(Movie.title.icontains(q, autoescape=True))
+        for token in q.split()[:8]:
+            statement = statement.where(Movie.title.icontains(token, autoescape=True))
     total = session.scalar(select(func.count()).select_from(statement.subquery()))
     ordering = {'popular': [Movie.n_ratings.desc(), Movie.avg_rating.desc()],
                 'rating': [Movie.avg_rating.desc(), Movie.n_ratings.desc()],

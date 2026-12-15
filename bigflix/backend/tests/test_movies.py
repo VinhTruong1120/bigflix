@@ -34,6 +34,18 @@ def test_movies_search_q_conjuring(catalog):
     assert page['items'][0]['id'] == -6001
 
 
+def test_movies_search_matches_inverted_movielens_title(catalog):
+    client, session = catalog
+    session.add(Movie(id=-6004, title='Matrix, The (1999)', year=1999, avg_rating=4.2, n_ratings=500, poster_path=None))
+    session.commit()
+    page = client.get('/api/movies', params={'q': 'The Matrix'}).json()
+    assert page['total'] == 1
+    assert page['items'][0]['id'] == -6004
+    page_year = client.get('/api/movies', params={'q': 'matrix 1999'}).json()
+    assert page_year['total'] == 1
+    assert page_year['items'][0]['id'] == -6004
+
+
 @pytest.mark.parametrize('params', [{'genre': 'P06 missing'}, {'q': 'P06 no match'}, {'genre': 'P06 Horror', 'q': 'P06 Comedy'}])
 def test_movies_no_match_empty_total_0(catalog, params):
     assert catalog[0].get('/api/movies', params=params).json() == {'items': [], 'total': 0}

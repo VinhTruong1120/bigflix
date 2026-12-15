@@ -1,5 +1,6 @@
 {
   "rmse": 0.8151325484308188,
+  "mae": 0.6231558905184488,
   "rank": 12,
   "max_iter": 8,
   "reg": 0.1,
@@ -10,5 +11,35 @@
   "similar_rows": 5000,
   "train_seconds": 78.4798296959998,
   "catalog_without_factors": 0,
-  "n_test_evaluated": 2379315
+  "n_test_evaluated": 2379315,
+  "benchmarks": [
+    {
+      "id": "global_mean",
+      "name": "Global Mean (μ)",
+      "rmse": 1.0552479192030049,
+      "mae": 0.8374537908564743,
+      "is_primary": false
+    },
+    {
+      "id": "movie_mean",
+      "name": "Movie Mean (μᵢ)",
+      "rmse": 0.9536376292474681,
+      "mae": 0.7373611137387907,
+      "is_primary": false
+    },
+    {
+      "id": "user_item_bias",
+      "name": "User + Movie Bias (μ + bᵤ + bᵢ)",
+      "rmse": 0.8517823340025178,
+      "mae": 0.6489894725179447,
+      "is_primary": false
+    },
+    {
+      "id": "als",
+      "name": "Spark ALS (rank=12, reg=0.1)",
+      "rmse": 0.8151325484308188,
+      "mae": 0.6231558905184488,
+      "is_primary": true
+    }
+  ]
 }

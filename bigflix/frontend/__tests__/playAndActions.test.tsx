@@ -22,6 +22,7 @@ test('play_shows_trailer_player_on_success', async () => {
   expect(frame).toHaveAttribute('src', expect.stringContaining('youtube-nocookie.com/embed/abc123'));
   expect(api).toHaveBeenCalledWith('/api/movies/7/play', {method: 'POST'});
   expect(screen.getByText(/đã dùng 1\/5 lượt/)).toBeInTheDocument();
+  expect(screen.getByRole('dialog').parentElement).toBe(document.body);
 });
 
 test('play_shows_paywall_with_upgrade_link_on_402', async () => {

@@ -48,6 +48,8 @@ def main():
         print('PASS: at most 20 unique catalog neighbours, no self, finite sorted cosine scores')
         metrics = json.loads((scratch / 'model/metrics.json').read_text())
         assert isinstance(metrics['rmse'], (int, float)) and math.isfinite(metrics['rmse'])
+        assert isinstance(metrics['mae'], (int, float)) and math.isfinite(metrics['mae'])
+        assert len(metrics['benchmarks']) == 4 and all(math.isfinite(b['rmse']) and math.isfinite(b['mae']) for b in metrics['benchmarks'])
         assert metrics['similar_rows'] == 5000
         assert sum(not r['similar'] for r in rows) == metrics['catalog_without_factors']
         assert (scratch / 'model/als/metadata').is_dir()
